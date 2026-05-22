@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Penyimpanan Tugas & Dokumen</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* === Variabel & Reset === */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; color: #333; }
+
+        /* === Glassmorphism === */
+        .glass-panel { background: rgba(255, 255, 255, 0.4); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.5); box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1); border-radius: 24px; }
+
+        /* === Transisi === */
+        .page { width: 100%; max-width: 500px; position: absolute; transition: all 0.5s ease; }
+        .page.hidden { opacity: 0; visibility: hidden; transform: scale(0.95); pointer-events: none; }
+        .page.active { opacity: 1; visibility: visible; transform: scale(1); position: relative; }
+
+        /* === Login & Register === */
+        #auth-page { padding: 40px 30px; text-align: center; }
+        .auth-header h2 { font-weight: 600; margin-bottom: 5px; color: #2c3e50; }
+        .auth-header p { font-size: 0.9rem; color: #555; margin-bottom: 25px; }
+        .input-group { margin-bottom: 15px; text-align: left; }
+        .input-group input { width: 100%; padding: 15px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.5); font-size: 1rem; outline: none; transition: 0.3s; }
+        .input-group input:focus { background: rgba(255, 255, 255, 0.8); border-color: #8ec5fc; }
+        
+        /* CSS Baru untuk Pesan Error */
+        .error-msg { color: #e74c3c; font-size: 0.85rem; font-weight: 500; margin-bottom: 10px; min-height: 20px; display: none; text-align: left; padding-left: 5px;}
+        .error-msg.show { display: block; }
+        
+        .btn-primary { width: 100%; padding: 15px; border-radius: 16px; border: none; background: linear-gradient(135deg, #66a6ff 0%, #89f7fe 100%); color: white; font-size: 1rem; font-weight: 600; cursor: pointer; transition: 0.3s;}
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(102, 166, 255, 0.6); }
+        .toggle-auth { margin-top: 20px; font-size: 0.9rem; color: #555; cursor: pointer; text-decoration: underline; }
+
+        /* === Dashboard === */
+        #dashboard-page { padding: 30px; max-width: 600px; }
+        .dashboard-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.5); padding-bottom: 15px;}
+        .btn-logout { background: rgba(231, 76, 60, 0.8); border: none; padding: 8px 15px; border-radius: 10px; color: white; cursor: pointer; font-size: 0.85rem; transition: 0.3s;}
+        .btn-logout:hover { background: rgba(231, 76, 60, 1); }
+
+        .task-form { display: flex; flex-direction: column; gap: 15px; margin-bottom: 30px; }
+        .task-form input[type="text"] { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.6); outline: none; }
+        .file-upload-wrapper { display: flex; align-items: center; gap: 10px; }
+        input[type="file"] { display: none; }
+        .custom-file-btn { padding: 10px 15px; background: rgba(255, 255, 255, 0.5); border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 12px; cursor: pointer; font-size: 0.9rem; transition: 0.3s;}
+        .custom-file-btn:hover { background: rgba(255, 255, 255, 0.8); }
+        .file-name-display { font-size: 0.85rem; color: #666; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .btn-save { padding: 12px; border-radius: 12px; border: none; background: #2c3e50; color: white; cursor: pointer; transition: 0.3s;}
+        .btn-save:hover { background: #1a252f; }
+
+        /* === Task List === */
+        .task-list { display: flex; flex-direction: column; gap: 15px; max-height: 350px; overflow-y: auto; padding-right: 5px; }
+        .task-card { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: rgba(255, 255, 255, 0.45); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 16px; transition: 0.3s; }
+        .task-card:hover { transform: translateX(5px); background: rgba(255, 255, 255, 0.6); }
+        .task-card.completed .task-title { text-decoration: line-through; color: #999; }
+        .task-info { display: flex; flex-direction: column; gap: 5px; }
+        .task-title { font-weight: 600; color: #2c3e50; transition: 0.3s;}
+        .task-file { font-size: 0.8rem; color: #555; }
+        .task-actions { display: flex; gap: 10px; }
+        .action-btn { width: 35px; height: 35px; border-radius: 10px; border: none; cursor: pointer; color: white; transition: 0.3s;}
+        .btn-check:hover { background: rgba(46, 204, 113, 1) !important; }
+        .btn-delete:hover { background: rgba(231, 76, 60, 1) !important; }
+        
+        /* Responsiveness */
+        @media (max-width: 480px) {
+            .file-upload-wrapper { flex-direction: column; align-items: flex-start; }
+            .task-card { flex-direction: column; align-items: flex-start; gap: 15px; }
+            .task-actions { align-self: flex-end; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="auth-page" class="page glass-panel active">
+        <div class="auth-header">
+            <h2 id="auth-title">Login</h2>
+            <p id="auth-subtitle">Silakan masuk ke akun Anda</p>
+        </div>
+        <div class="input-group">
+            <input type="text" id="username" placeholder="Username" autocomplete="off">
+        </div>
+        <div class="input-group">
+            <input type="password" id="password" placeholder="Password">
+        </div>
+        
+        <p id="error-msg" class="error-msg"></p>
+
+        <button id="btnAuth" class="btn-primary">Masuk</button>
+        <p class="toggle-auth" id="toggleAuth">Belum punya akun? Daftar di sini</p>
+    </div>
+
+    <div id="dashboard-page" class="page glass-panel hidden">
+        <div class="dashboard-header">
+            <div>
+                <h2 id="welcome-msg">Halo! 👋</h2>
+                <p id="date-display" style="font-size: 0.8rem; color: #555;"></p>
+            </div>
+            <button class="btn-logout" id="btnLogout"><i class="fa-solid fa-right-from-bracket"></i> Keluar</button>
+        </div>
+
+        <div class="task-form">
+            <input type="text" id="taskInput" placeholder="Ketik nama tugas baru..." autocomplete="off">
+            <div class="file-upload-wrapper">
+                <label for="fileInput" class="custom-file-btn"><i class="fa-solid fa-paperclip"></i> Pilih Dokumen</label>
+                <input type="file" id="fileInput">
+                <span id="fileName" class="file-name-display">Belum ada file</span>
+            </div>
+            <button id="btnSaveTask" class="btn-save">Simpan Tugas</button>
+        </div>
+
+        <div class="task-list" id="taskList">
+            </div>
+    </div>
+
+    <script>
+        // --- 1. Logika Register & Login ---
+        let isLoginMode = true;
+        const authTitle = document.getElementById('auth-title');
+        const authSubtitle = document.getElementById('auth-subtitle');
+        const btnAuth = document.getElementById('btnAuth');
+        const toggleAuth = document.getElementById('toggleAuth');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const errorMsg = document.getElementById('error-msg'); // Ambil elemen error
+        
+        const authPage = document.getElementById('auth-page');
+        const dashboardPage = document.getElementById('dashboard-page');
+        const welcomeMsg = document.getElementById('welcome-msg');
+
+        // Fungsi untuk menampilkan dan menyembunyikan error
+        function showError(message, isSuccess = false) {
+            errorMsg.innerText = message;
+            errorMsg.style.color = isSuccess ? '#27ae60' : '#e74c3c'; // Hijau jika sukses, Merah jika error
+            errorMsg.classList.add('show');
+        }
+
+        function hideError() {
+            errorMsg.classList.remove('show');
+            errorMsg.innerText = '';
+        }
+
+        // Hilangkan error saat user mulai mengetik lagi
+        usernameInput.addEventListener('input', hideError);
+        passwordInput.addEventListener('input', hideError);
+
+        // Ganti antara Login dan Register
+        toggleAuth.addEventListener('click', () => {
+            isLoginMode = !isLoginMode;
+            hideError(); // Bersihkan error saat pindah mode
+            usernameInput.value = '';
+            passwordInput.value = '';
+
+            if (isLoginMode) {
+                authTitle.innerText = "Login";
+                authSubtitle.innerText = "Silakan masuk ke akun Anda";
+                btnAuth.innerText = "Masuk";
+                toggleAuth.innerText = "Belum punya akun? Daftar di sini";
+            } else {
+                authTitle.innerText = "Register";
+                authSubtitle.innerText = "Buat akun baru Anda";
+                btnAuth.innerText = "Daftar Sekarang";
+                toggleAuth.innerText = "Sudah punya akun? Login di sini";
+            }
+        });
+
+        // Proses Tombol Masuk/Daftar
+        btnAuth.addEventListener('click', () => {
+            const userVal = usernameInput.value.trim();
+            const passVal = passwordInput.value.trim();
+
+            if (!userVal || !passVal) {
+                showError("Username dan Password tidak boleh kosong!");
+                return;
+            }
+
+            let users = JSON.parse(localStorage.getItem('usersDB')) || {};
+
+            if (isLoginMode) {
+                // LOGIKA LOGIN
+                if (!users[userVal]) {
+                    // Jika akun belum ada di memori
+                    showError("Akun belum terdaftar! Silakan daftar terlebih dahulu.");
+                } else if (users[userVal] !== passVal) {
+                    // Jika akun ada, tapi password salah
+                    showError("Username atau Password salah!");
+                } else {
+                    // Berhasil Login
+                    hideError();
+                    sessionStorage.setItem('loggedInUser', userVal);
+                    goToDashboard(userVal);
+                }
+            } else {
+                // LOGIKA REGISTER
+                if (users[userVal]) {
+                    showError("Username sudah terdaftar! Gunakan yang lain.");
+                } else {
+                    users[userVal] = passVal;
+                    localStorage.setItem('usersDB', JSON.stringify(users));
+                    showError("Pendaftaran berhasil! Silakan login.", true); // Notif sukses (hijau)
+                    
+                    // Otomatis pindah ke mode login setelah 1,5 detik
+                    setTimeout(() => {
+                        toggleAuth.click();
+                        usernameInput.value = userVal; // Isi username otomatis biar gampang
+                    }, 1500);
+                }
+            }
+        });
+
+        // --- 2. Transisi Halaman & Logout ---
+        function goToDashboard(username) {
+            authPage.classList.remove('active');
+            authPage.classList.add('hidden');
+            setTimeout(() => {
+                dashboardPage.classList.remove('hidden');
+                dashboardPage.classList.add('active');
+                welcomeMsg.innerText = `Halo, ${username}! 👋`;
+                loadTasks(); 
+            }, 300);
+            
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('date-display').innerText = new Date().toLocaleDateString('id-ID', options);
+        }
+
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            sessionStorage.removeItem('loggedInUser');
+            dashboardPage.classList.remove('active');
+            dashboardPage.classList.add('hidden');
+            setTimeout(() => {
+                authPage.classList.remove('hidden');
+                authPage.classList.add('active');
+                usernameInput.value = '';
+                passwordInput.value = '';
+                hideError();
+            }, 300);
+        });
+
+        window.onload = () => {
+            const activeUser = sessionStorage.getItem('loggedInUser');
+            if (activeUser) goToDashboard(activeUser);
+        };
+
+        // --- 3. Logika Upload File & Simpan Tugas (Local Storage) ---
+        const fileInput = document.getElementById('fileInput');
+        const fileNameDisplay = document.getElementById('fileName');
+        const taskInput = document.getElementById('taskInput');
+        const taskList = document.getElementById('taskList');
+
+        fileInput.addEventListener('change', function() {
+            fileNameDisplay.innerText = this.files.length > 0 ? this.files[0].name : 'Belum ada file';
+        });
+
+        document.getElementById('btnSaveTask').addEventListener('click', () => {
+            const currentUser = sessionStorage.getItem('loggedInUser');
+            const taskText = taskInput.value.trim();
+            const fileName = fileInput.files.length > 0 ? fileInput.files[0].name : '';
+
+            if (!taskText) { alert('Masukkan nama tugas!'); return; }
+
+            let allTasks = JSON.parse(localStorage.getItem('tasksDB')) || {};
+            if (!allTasks[currentUser]) allTasks[currentUser] = [];
+
+            const newTask = {
+                id: Date.now(),
+                title: taskText,
+                file: fileName,
+                completed: false
+            };
+
+            allTasks[currentUser].unshift(newTask);
+            localStorage.setItem('tasksDB', JSON.stringify(allTasks));
+            
+            taskInput.value = '';
+            fileInput.value = '';
+            fileNameDisplay.innerText = 'Belum ada file';
+            
+            loadTasks();
+        });
+
+        // --- 4. Render & Mengelola Daftar Tugas ---
+        function loadTasks() {
+            const currentUser = sessionStorage.getItem('loggedInUser');
+            let allTasks = JSON.parse(localStorage.getItem('tasksDB')) || {};
+            const userTasks = allTasks[currentUser] || [];
+            
+            taskList.innerHTML = '';
+
+            userTasks.forEach(task => {
+                const ext = task.file.split('.').pop().toLowerCase();
+                let icon = 'fa-file';
+                if(ext === 'pdf') icon = 'fa-file-pdf';
+                else if(['jpg','png'].includes(ext)) icon = 'fa-file-image';
+                else if(['doc','docx'].includes(ext)) icon = 'fa-file-word';
+
+                const fileHTML = task.file 
+                    ? `<div class="task-file"><i class="fa-solid ${icon}"></i> ${task.file}</div>` 
+                    : `<div class="task-file" style="color:#aaa;"><i class="fa-solid fa-link-slash"></i> Tanpa lampiran</div>`;
+
+                const isDone = task.completed ? 'completed' : '';
+                const btnIcon = task.completed ? 'fa-rotate-left' : 'fa-check';
+                const btnColor = task.completed ? 'rgba(149, 165, 166, 0.8)' : 'rgba(46, 204, 113, 0.8)';
+                const hoverColor = task.completed ? 'rgba(149, 165, 166, 1)' : 'rgba(46, 204, 113, 1)';
+
+                taskList.innerHTML += `
+                    <div class="task-card ${isDone}">
+                        <div class="task-info">
+                            <div class="task-title">${task.title}</div>
+                            ${fileHTML}
+                        </div>
+                        <div class="task-actions">
+                            <button class="action-btn btn-check" style="background: ${btnColor}" onmouseover="this.style.background='${hoverColor}'" onmouseout="this.style.background='${btnColor}'" onclick="toggleTask(${task.id})"><i class="fa-solid ${btnIcon}"></i></button>
+                            <button class="action-btn btn-delete" style="background: rgba(231, 76, 60, 0.8);" onmouseover="this.style.background='rgba(231, 76, 60, 1)'" onmouseout="this.style.background='rgba(231, 76, 60, 0.8)'" onclick="deleteTask(${task.id})"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        window.toggleTask = function(taskId) {
+            const currentUser = sessionStorage.getItem('loggedInUser');
+            let allTasks = JSON.parse(localStorage.getItem('tasksDB'));
+            let userTasks = allTasks[currentUser];
+
+            const taskIndex = userTasks.findIndex(t => t.id === taskId);
+            userTasks[taskIndex].completed = !userTasks[taskIndex].completed;
+
+            localStorage.setItem('tasksDB', JSON.stringify(allTasks));
+            loadTasks();
+        };
+
+        window.deleteTask = function(taskId) {
+            const currentUser = sessionStorage.getItem('loggedInUser');
+            let allTasks = JSON.parse(localStorage.getItem('tasksDB'));
+            
+            allTasks[currentUser] = allTasks[currentUser].filter(t => t.id !== taskId);
+            
+            localStorage.setItem('tasksDB', JSON.stringify(allTasks));
+            loadTasks();
+        };
+    </script>
+</body>
+</html>
